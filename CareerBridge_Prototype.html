@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SDSU CareerBridge — Interactive Prototype</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red: #C41230;
+      --dark: #1A1A2E;
+      --mid: #2E2E4A;
+      --offwht: #F5F0EB;
+      --lgray: #E8E4DF;
+      --mgray: #9B9B9B;
+      --white: #FFFFFF;
+      --teal: #0F7B6C;
+      --amber: #D97706;
+      --bg-primary: #ffffff;
+      --bg-secondary: #f4f4f4;
+      --bg-tertiary: #eeeeee;
+      --text-primary: #111111;
+      --text-secondary: #555555;
+      --border: rgba(0,0,0,0.12);
+      --border-md: rgba(0,0,0,0.22);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --success-bg: #dcfce7; --success-text: #14532d;
+      --warn-bg: #fef3c7;    --warn-text:    #78350f;
+      --info-bg:  #dbeafe;   --info-text:    #1e3a8a;
+      --danger-bg:#fee2e2;   --danger-text:  #7f1d1d;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #e5e5e5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 40px;
+    }
+
+    /* ── Top chrome bar ── */
+    .chrome {
+      width: 100%;
+      max-width: 1080px;
+      background: var(--dark);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .chrome-left { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 11px; height: 11px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .chrome-title { font-size: 12px; color: #aaa; flex: 1; text-align: center; }
+    .screen-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .stab {
+      font-size: 11px;
+      padding: 4px 11px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: transparent;
+      color: #aaa;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .stab:hover { background: rgba(255,255,255,0.08); color: #fff; }
+    .stab.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+    /* ── Main prototype frame ── */
+    .frame {
+      width: 100%;
+      max-width: 1080px;
+      min-height: 600px;
+      background: var(--bg-primary);
+      border: 1px solid #ccc;
+      border-top: none;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: flex; }
+
+    /* ── Shared sidebar ── */
+    .sidebar {
+      width: 190px;
+      flex-shrink: 0;
+      background: var(--bg-primary);
+      border-right: 1px solid var(--border);
+      padding: 14px 0;
+      display: flex;
+      flex-direction: column;
+      min-height: 600px;
+    }
+    .logo { padding: 0 14px 16px; font-size: 13px; font-weight: 600; color: var(--text-primary); border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+    .logo span { color: var(--red); }
+    .logo small { font-size: 10px; font-weight: 400; color: var(--text-secondary); display: block; margin-top: 2px; }
+    .nav-sec { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mgray); padding: 10px 14px 3px; margin-top: 4px; }
+    .nav-i {
+      display: flex; align-items: center; gap: 8px;
+      padding: 9px 14px; font-size: 12px; color: var(--text-secondary);
+      cursor: pointer; transition: background 0.1s;
+      border-left: 2px solid transparent;
+    }
+    .nav-i:hover { background: var(--bg-secondary); color: var(--text-primary); }
+    .nav-i.active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 600; border-left-color: var(--red); }
+    .ni { font-size: 13px; width: 16px; text-align: center; }
+    .badge-count { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
+    .xp-wrap { margin-top: auto; padding: 12px 14px 0; border-top: 1px solid var(--border); }
+    .xp-lbl { font-size: 10px; color: var(--text-secondary); display: flex; justify-content: space-between; margin-bottom: 5px; }
+    .xp-bar { height: 5px; background: var(--bg-tertiary); border-radius: 99px; overflow: hidden; }
+    .xp-fill { height: 100%; background: var(--red); border-radius: 99px; width: 62%; }
+
+    /* ── Shared main area ── */
+    .main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      background: var(--bg-tertiary);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .pg-title { font-size: 17px; font-weight: 600; color: var(--text-primary); }
+    .pg-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 15px;
+    }
+    .ct {
+      font-size: 12px; font-weight: 600; color: var(--text-primary);
+      margin-bottom: 11px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .ct a { font-size: 11px; font-weight: 400; color: var(--red); cursor: pointer; text-decoration: none; }
+    .ct a:hover { text-decoration: underline; }
+
+    /* ── Metrics ── */
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .met { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px; }
+    .met-top { display: flex; align-items: center; justify-content: space-between; }
+    .met-lbl { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .met-val { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1; }
+    .met-sub { font-size: 10px; color: var(--text-secondary); margin-top: 4px; }
+    .met-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* ── Row layouts ── */
+    .row2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+    .col { display: flex; flex-direction: column; gap: 14px; }
+
+    /* ── Badges ── */
+    .bdg { font-size: 10px; padding: 3px 8px; border-radius: 99px; font-weight: 600; white-space: nowrap; display: inline-block; }
+    .bdg-g   { background: var(--success-bg); color: var(--success-text); }
+    .bdg-a   { background: var(--warn-bg);    color: var(--warn-text); }
+    .bdg-b   { background: var(--info-bg);    color: var(--info-text); }
+    .bdg-r   { background: var(--danger-bg);  color: var(--danger-text); }
+    .bdg-gr  { background: var(--bg-secondary); color: var(--text-secondary); }
+
+    /* ── Application rows ── */
+    .app-r { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .app-r:last-child { border-bottom: none; }
+    .app-co { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .app-role { font-size: 10px; color: var(--text-secondary); }
+
+    /* ── Avatars ── */
+    .av { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+
+    /* ── Feed ── */
+    .feed-r { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+    .feed-r:last-child { border-bottom: none; }
+    .ft { font-size: 11px; color: var(--text-secondary); line-height: 1.5; }
+    .ft strong { color: var(--text-primary); font-weight: 600; }
+    .ftime { font-size: 10px; color: var(--mgray); margin-top: 2px; }
+
+    /* ── Resume bars ── */
+    .rbar-w { margin-bottom: 8px; }
+    .rbar-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-secondary); margin-bottom: 3px; }
+    .rbar { height: 6px; background: var(--bg-tertiary); border-radius: 99px; overflow: hidden; }
+    .rbar-f { height: 100%; border-radius: 99px; }
+
+    /* ── Soft skill chips ── */
+    .chip { display: inline-block; font-size: 10px; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--border-md); color: var(--text-secondary); margin: 3px 3px 0 0; }
+    .chip.done { background: var(--success-bg); color: var(--success-text); border-color: transparent; }
+
+    /* ── Portfolio grid ── */
+    .port-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .port-card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 13px; }
+    .port-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin: 6px 0 4px; }
+    .port-sub { font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
+    .port-grade { font-size: 11px; font-weight: 600; color: var(--success-text); margin-top: 7px; }
+
+    /* ── Networking grid ── */
+    .net-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .net-card { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; display: flex; gap: 10px; }
+    .nc-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .nc-role { font-size: 10px; color: var(--text-secondary); margin-bottom: 5px; }
+
+    /* ── Interview cards ── */
+    .icard { background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 15px; display: flex; gap: 14px; }
+    .ic-date { width: 48px; flex-shrink: 0; text-align: center; }
+    .ic-month { font-size: 10px; color: var(--text-secondary); text-transform: uppercase; }
+    .ic-day { font-size: 26px; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+    .ic-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .ic-sub { font-size: 11px; color: var(--text-secondary); margin-top: 3px; }
+    .tip-item { font-size: 11px; color: var(--text-secondary); padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .tip-item:last-child { border-bottom: none; }
+    .tip-hd { font-size: 11px; font-weight: 600; color: var(--text-primary); margin: 8px 0 4px; }
+
+    /* ── Student roster rows ── */
+    .stu-r { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .stu-r:last-child { border-bottom: none; }
+    .stu-name { font-size: 12px; font-weight: 600; color: var(--text-primary); flex: 1; }
+    .stu-sub { font-size: 10px; color: var(--text-secondary); }
+
+    /* ── Flag rows ── */
+    .flag-r { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+    .flag-r:last-child { border-bottom: none; }
+    .flag-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+    .flag-text { font-size: 11px; color: var(--text-secondary); line-height: 1.5; flex: 1; }
+    .flag-text strong { color: var(--text-primary); font-weight: 600; }
+    .flag-time { font-size: 10px; color: var(--mgray); }
+    .act-btn { display: inline-block; margin-top: 5px; font-size: 10px; padding: 3px 9px; border-radius: var(--radius-md); border: 1px solid var(--border-md); color: var(--text-secondary); cursor: pointer; background: var(--bg-primary); }
+    .act-btn:hover { background: var(--bg-secondary); }
+
+    /* ── Review queue ── */
+    .rev-item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .rev-item:last-child { border-bottom: none; }
+    .rev-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .rev-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .rev-type { font-size: 10px; color: var(--text-secondary); margin-bottom: 5px; }
+
+    /* ── Schedule rows ── */
+    .sch-r { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+    .sch-r:last-child { border-bottom: none; }
+    .sch-date { font-size: 11px; color: var(--text-secondary); width: 56px; flex-shrink: 0; }
+    .sch-info { flex: 1; font-size: 12px; color: var(--text-primary); }
+    .sch-info small { color: var(--text-secondary); font-size: 10px; display: block; }
+
+    /* ── Hint bar ── */
+    .hint { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--bg-primary); border: 1px solid var(--border); border-radius: var(--radius-md); flex-wrap: wrap; gap: 8px; }
+    .hint-txt { font-size: 11px; color: var(--text-secondary); }
+    .hint-btns { display: flex; gap: 7px; }
+    .hbtn { font-size: 11px; padding: 5px 13px; border-radius: var(--radius-md); border: 1px solid var(--border-md); background: var(--bg-primary); color: var(--text-secondary); cursor: pointer; transition: background 0.1s; }
+    .hbtn:hover { background: var(--bg-secondary); }
+    .hbtn.primary { background: var(--red); color: #fff; border-color: var(--red); }
+    .hbtn.primary:hover { background: #a50f26; }
+
+    /* ── Onboarding screen ── */
+    .onboard {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 600px; padding: 40px 60px; text-align: center;
+      background: var(--bg-primary); flex: 1;
+    }
+    .ob-logo { font-size: 26px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .ob-logo span { color: var(--red); }
+    .ob-tag { font-size: 13px; color: var(--text-secondary); margin-bottom: 32px; }
+    .ob-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 32px; width: 100%; max-width: 700px; }
+    .ob-step { background: var(--bg-secondary); border-radius: var(--radius-lg); padding: 18px 12px; text-align: center; }
+    .ob-num { width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+    .ob-step-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 5px; }
+    .ob-step-sub { font-size: 10px; color: var(--text-secondary); line-height: 1.5; }
+    .ob-btn { font-size: 14px; padding: 12px 36px; border-radius: var(--radius-md); background: var(--red); color: #fff; border: none; cursor: pointer; font-weight: 600; transition: background 0.15s; }
+    .ob-btn:hover { background: #a50f26; }
+
+    /* ── Add application modal ── */
+    .modal-overlay {
+      min-height: 600px; background: rgba(0,0,0,0.38);
+      display: flex; align-items: center; justify-content: center;
+      flex: 1;
+    }
+    .modal { background: var(--bg-primary); border: 1px solid var(--border-md); border-radius: var(--radius-lg); padding: 26px; width: 400px; max-width: 90%; }
+    .modal-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+    .modal-sub { font-size: 12px; color: var(--text-secondary); margin-bottom: 20px; }
+    .form-grp { margin-bottom: 13px; }
+    .form-lbl { font-size: 11px; color: var(--text-secondary); margin-bottom: 4px; display: block; font-weight: 500; }
+    input[type=text], select, textarea {
+      width: 100%; font-size: 13px; padding: 8px 11px;
+      border: 1px solid var(--border-md); border-radius: var(--radius-md);
+      background: var(--bg-primary); color: var(--text-primary); outline: none;
+      font-family: inherit;
+    }
+    input[type=text]:focus, select:focus, textarea:focus { border-color: var(--red); box-shadow: 0 0 0 2px rgba(196,18,48,0.12); }
+    textarea { min-height: 72px; resize: none; }
+    .modal-btns { display: flex; gap: 9px; justify-content: flex-end; margin-top: 18px; }
+    .mbtn { font-size: 12px; padding: 8px 18px; border-radius: var(--radius-md); border: 1px solid var(--border-md); background: var(--bg-primary); color: var(--text-secondary); cursor: pointer; font-family: inherit; }
+    .mbtn.primary { background: var(--red); color: #fff; border-color: var(--red); font-weight: 600; }
+    .mbtn:hover { background: var(--bg-secondary); }
+    .mbtn.primary:hover { background: #a50f26; }
+
+    /* ── Counselor insight box ── */
+    .insight { background: var(--dark); border-radius: var(--radius-lg); padding: 14px; }
+    .insight-lbl { font-size: 11px; font-weight: 600; color: var(--red); margin-bottom: 6px; }
+    .insight-txt { font-size: 11px; color: #c8c8d8; line-height: 1.6; }
+
+    /* ── Bottom dots ── */
+    .dots { display: flex; justify-content: center; gap: 7px; padding: 14px 0 4px; }
+    .dot-nav { width: 8px; height: 8px; border-radius: 50%; background: #ccc; cursor: pointer; transition: background 0.15s; border: none; }
+    .dot-nav.active { background: var(--red); }
+
+    /* ── Responsive ── */
+    @media (max-width: 700px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .row2 { grid-template-columns: 1fr; }
+      .port-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .net-grid { grid-template-columns: 1fr; }
+      .ob-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sidebar { width: 160px; }
+      .screen-tabs { display: none; }
+    }
+    @media (max-width: 500px) {
+      body { padding: 0; }
+      .chrome { border-radius: 0; }
+      .frame { border-radius: 0; }
+      .sidebar { display: none; }
+      .onboard { padding: 24px 20px; }
+      .ob-steps { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Chrome bar ── -->
+<div class="chrome">
+  <div class="chrome-left">
+    <div class="dot dot-r"></div>
+    <div class="dot dot-y"></div>
+    <div class="dot dot-g"></div>
+  </div>
+  <div class="chrome-title">SDSU CareerBridge — interactive prototype</div>
+  <div class="screen-tabs" id="screenTabs">
+    <button class="stab active" onclick="goTo(0)">1. Onboarding</button>
+    <button class="stab" onclick="goTo(1)">2. Dashboard</button>
+    <button class="stab" onclick="goTo(2)">3. Portfolio</button>
+    <button class="stab" onclick="goTo(3)">4. Networking</button>
+    <button class="stab" onclick="goTo(4)">5. Mock interviews</button>
+    <button class="stab" onclick="goTo(5)">6. Add application</button>
+  </div>
+</div>
+
+<!-- ── Prototype frame ── -->
+<div class="frame">
+
+  <!-- SCREEN 0 · Onboarding -->
+  <div class="screen active" id="s0">
+    <div class="onboard">
+      <div class="ob-logo"><span>SDSU</span> CareerBridge</div>
+      <div class="ob-tag">Your career team, your progress, all in one place.</div>
+      <div class="ob-steps">
+        <div class="ob-step"><div class="ob-num">1</div><div class="ob-step-title">Connect your profile</div><div class="ob-step-sub">Sync with Canvas and your SDSU account</div></div>
+        <div class="ob-step"><div class="ob-num">2</div><div class="ob-step-title">Meet your team</div><div class="ob-step-sub">Get matched with 2–3 career counselors</div></div>
+        <div class="ob-step"><div class="ob-num">3</div><div class="ob-step-title">Set your goals</div><div class="ob-step-sub">Internship, full-time, or grad school</div></div>
+        <div class="ob-step"><div class="ob-num">4</div><div class="ob-step-title">Start earning XP</div><div class="ob-step-sub">Level up as you hit milestones</div></div>
+      </div>
+      <button class="ob-btn" onclick="goTo(1)">Get started →</button>
+    </div>
+  </div>
+
+  <!-- SCREEN 1 · Student Dashboard -->
+  <div class="screen" id="s1">
+    <div class="sidebar">
+      <div class="logo"><span>SDSU</span> CareerBridge<small>Student portal</small></div>
+      <div class="nav-sec">Overview</div>
+      <div class="nav-i active"><span class="ni">▣</span> Dashboard</div>
+      <div class="nav-i" onclick="goTo(2)"><span class="ni">◎</span> Portfolio</div>
+      <div class="nav-sec">Career tools</div>
+      <div class="nav-i"><span class="ni">⊡</span> Resume builder</div>
+      <div class="nav-i" onclick="goTo(5)"><span class="ni">⊙</span> Applications</div>
+      <div class="nav-i" onclick="goTo(3)"><span class="ni">⊞</span> Networking</div>
+      <div class="nav-i" onclick="goTo(4)"><span class="ni">◷</span> Mock interviews</div>
+      <div class="nav-sec">Counselors</div>
+      <div class="nav-i"><span class="ni">⊛</span> My team</div>
+      <div class="nav-i"><span class="ni">◈</span> Messages</div>
+      <div class="xp-wrap">
+        <div class="xp-lbl"><span>Level 4 — Career Ready</span><span>620/1000 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div><div class="pg-title">Good morning, Alex</div><div class="pg-sub">Spring 2026 · Business Administration</div></div>
+        <div style="display:flex;gap:7px;align-items:center;">
+          <span style="font-size:11px;padding:4px 11px;border-radius:99px;background:#FFF3E0;color:#B45309;font-weight:600;">★ Level 4</span>
+          <span style="font-size:11px;padding:4px 11px;border-radius:8px;background:var(--red);color:#fff;cursor:pointer;">3 new updates</span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="met"><div class="met-lbl">Resume score</div><div class="met-val">82</div><div class="met-sub">+5 since last review</div></div>
+        <div class="met"><div class="met-lbl">Applications</div><div class="met-val">11</div><div class="met-sub">2 interviews pending</div></div>
+        <div class="met"><div class="met-lbl">Soft skills</div><div class="met-val">6/9</div><div class="met-sub">3 modules remaining</div></div>
+        <div class="met"><div class="met-lbl">Network size</div><div class="met-val">34</div><div class="met-sub">+4 this month</div></div>
+      </div>
+      <div class="row2">
+        <div class="col">
+          <div class="card">
+            <div class="ct">Application tracker <a onclick="goTo(5)">+ Add new</a></div>
+            <div class="app-r"><div style="flex:1"><div class="app-co">Deloitte</div><div class="app-role">Business Analyst Intern</div></div><span class="bdg bdg-b">Interview Apr 18</span></div>
+            <div class="app-r"><div style="flex:1"><div class="app-co">Amazon</div><div class="app-role">Operations Intern</div></div><span class="bdg bdg-a">Awaiting response</span></div>
+            <div class="app-r"><div style="flex:1"><div class="app-co">Intuit</div><div class="app-role">Marketing Coordinator</div></div><span class="bdg bdg-g">Offer received</span></div>
+            <div class="app-r"><div style="flex:1"><div class="app-co">Ernst &amp; Young</div><div class="app-role">Advisory Intern</div></div><span class="bdg bdg-gr">Applied</span></div>
+          </div>
+          <div class="card">
+            <div class="ct">Resume strength</div>
+            <div class="rbar-w"><div class="rbar-lbl"><span>Impact statements</span><span>90%</span></div><div class="rbar"><div class="rbar-f" style="width:90%;background:var(--red);"></div></div></div>
+            <div class="rbar-w"><div class="rbar-lbl"><span>Keywords matched</span><span>74%</span></div><div class="rbar"><div class="rbar-f" style="width:74%;background:var(--red);"></div></div></div>
+            <div class="rbar-w"><div class="rbar-lbl"><span>Formatting consistency</span><span>88%</span></div><div class="rbar"><div class="rbar-f" style="width:88%;background:var(--red);"></div></div></div>
+            <div class="rbar-w"><div class="rbar-lbl"><span>Quantified achievements</span><span>55%</span></div><div class="rbar"><div class="rbar-f" style="width:55%;background:var(--amber);"></div></div></div>
+          </div>
+        </div>
+        <div class="col">
+          <div class="card">
+            <div class="ct">Counselor activity feed</div>
+            <div class="feed-r"><div class="av" style="background:#DBEAFE;color:#1E3A8A;">JR</div><div><div class="ft"><strong>Dr. J. Ramirez</strong> — "Quantify your impact in the marketing project bullet."</div><div class="ftime">2 hours ago</div></div></div>
+            <div class="feed-r"><div class="av" style="background:#F3E8FF;color:#581C87;">KL</div><div><div class="ft"><strong>K. Liu</strong> — Approved your portfolio release to Deloitte.</div><div class="ftime">Yesterday</div></div></div>
+            <div class="feed-r"><div class="av" style="background:#DCFCE7;color:#14532D;">MT</div><div><div class="ft"><strong>M. Torres</strong> — Scheduled mock interview for Apr 16 at 2 PM.</div><div class="ftime">2 days ago</div></div></div>
+          </div>
+          <div class="card">
+            <div class="ct">Soft skills progress</div>
+            <div>
+              <span class="chip done">Communication</span><span class="chip done">Teamwork</span><span class="chip done">Time management</span><span class="chip done">Adaptability</span><span class="chip done">Problem solving</span><span class="chip done">Leadership basics</span><span class="chip">Negotiation</span><span class="chip">Executive presence</span><span class="chip">Networking etiquette</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="hint">
+        <span class="hint-txt">Next: explore your portfolio or log a new application</span>
+        <div class="hint-btns">
+          <button class="hbtn" onclick="goTo(2)">View portfolio</button>
+          <button class="hbtn primary" onclick="goTo(5)">+ Add application</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 2 · Portfolio -->
+  <div class="screen" id="s2">
+    <div class="sidebar">
+      <div class="logo"><span>SDSU</span> CareerBridge<small>Student portal</small></div>
+      <div class="nav-sec">Overview</div>
+      <div class="nav-i" onclick="goTo(1)"><span class="ni">▣</span> Dashboard</div>
+      <div class="nav-i active"><span class="ni">◎</span> Portfolio</div>
+      <div class="nav-sec">Career tools</div>
+      <div class="nav-i"><span class="ni">⊡</span> Resume builder</div>
+      <div class="nav-i" onclick="goTo(5)"><span class="ni">⊙</span> Applications</div>
+      <div class="nav-i" onclick="goTo(3)"><span class="ni">⊞</span> Networking</div>
+      <div class="nav-i" onclick="goTo(4)"><span class="ni">◷</span> Mock interviews</div>
+      <div class="nav-sec">Counselors</div>
+      <div class="nav-i"><span class="ni">⊛</span> My team</div>
+      <div class="nav-i"><span class="ni">◈</span> Messages</div>
+      <div class="xp-wrap">
+        <div class="xp-lbl"><span>Level 4</span><span>620/1000 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div><div class="pg-title">My portfolio</div><div class="pg-sub">Auto-built from Canvas coursework · 6 projects</div></div>
+        <div style="display:flex;gap:7px;">
+          <button class="hbtn">Share link</button>
+          <button class="hbtn primary">Release to employer</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">Pulled from Canvas automatically <a>Edit visibility</a></div>
+        <div class="port-grid">
+          <div class="port-card"><span class="bdg bdg-b">MGT 475</span><div class="port-title">CareerBridge action project</div><div class="port-sub">Full product research, MVP build, and impact measurement for SDSU Career Services.</div><div class="port-grade">A · Spring 2026</div></div>
+          <div class="port-card"><span class="bdg bdg-gr">MKT 370</span><div class="port-title">Brand strategy — Patagonia</div><div class="port-sub">Competitive analysis and sustainability repositioning deck presented to client panel.</div><div class="port-grade">A− · Fall 2025</div></div>
+          <div class="port-card"><span class="bdg bdg-a">FIN 323</span><div class="port-title">Investment portfolio simulation</div><div class="port-sub">Managed a $50K simulated portfolio over 12 weeks, achieving +8.4% return.</div><div class="port-grade">B+ · Fall 2025</div></div>
+          <div class="port-card"><span class="bdg bdg-b">MGT 350</span><div class="port-title">Operations analysis — Target</div><div class="port-sub">Supply chain bottleneck identification and process redesign proposal.</div><div class="port-grade">A · Spring 2025</div></div>
+          <div class="port-card"><span class="bdg bdg-g">MKT 410</span><div class="port-title">Social media campaign</div><div class="port-sub">End-to-end campaign for local nonprofit: strategy, content, analytics, and final report.</div><div class="port-grade">A · Spring 2025</div></div>
+          <div class="port-card"><span class="bdg bdg-gr">MGT 301</span><div class="port-title">Organizational behavior case</div><div class="port-sub">Analysis of team dynamics and leadership at a Fortune 500 firm.</div><div class="port-grade">A− · Fall 2024</div></div>
+        </div>
+      </div>
+      <div class="hint">
+        <span class="hint-txt">K. Liu has approved your portfolio release to Deloitte</span>
+        <div class="hint-btns">
+          <button class="hbtn" onclick="goTo(1)">Back to dashboard</button>
+          <button class="hbtn primary" onclick="goTo(3)">Networking panel →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 3 · Networking -->
+  <div class="screen" id="s3">
+    <div class="sidebar">
+      <div class="logo"><span>SDSU</span> CareerBridge<small>Student portal</small></div>
+      <div class="nav-sec">Overview</div>
+      <div class="nav-i" onclick="goTo(1)"><span class="ni">▣</span> Dashboard</div>
+      <div class="nav-i" onclick="goTo(2)"><span class="ni">◎</span> Portfolio</div>
+      <div class="nav-sec">Career tools</div>
+      <div class="nav-i"><span class="ni">⊡</span> Resume builder</div>
+      <div class="nav-i" onclick="goTo(5)"><span class="ni">⊙</span> Applications</div>
+      <div class="nav-i active"><span class="ni">⊞</span> Networking</div>
+      <div class="nav-i" onclick="goTo(4)"><span class="ni">◷</span> Mock interviews</div>
+      <div class="nav-sec">Counselors</div>
+      <div class="nav-i"><span class="ni">⊛</span> My team</div>
+      <div class="nav-i"><span class="ni">◈</span> Messages</div>
+      <div class="xp-wrap">
+        <div class="xp-lbl"><span>Level 4</span><span>620/1000 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div><div class="pg-title">Networking panel</div><div class="pg-sub">34 contacts · counselor tip: reach out to 2 more SDSU finance alumni this week</div></div>
+        <button class="hbtn primary">+ Add contact</button>
+      </div>
+      <div class="card">
+        <div class="ct">Counselor suggestion</div>
+        <div style="font-size:12px;color:var(--text-secondary);background:var(--bg-secondary);border-radius:var(--radius-md);padding:11px;line-height:1.6;">
+          <strong style="color:var(--text-primary);">K. Liu recommends:</strong> Your network is thin in the finance sector. Search SDSU alumni on LinkedIn working at the Big 4 and send a short coffee chat request — attach your CareerBridge portfolio link.
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">Recent contacts</div>
+        <div class="net-grid">
+          <div class="net-card"><div class="av" style="background:#DBEAFE;color:#1E3A8A;">SM</div><div><div class="nc-name">Sarah M.</div><div class="nc-role">Sr. Analyst · Deloitte · SDSU '22</div><span class="bdg bdg-b">Coffee chat Apr 20</span></div></div>
+          <div class="net-card"><div class="av" style="background:#DCFCE7;color:#14532D;">DK</div><div><div class="nc-name">David K.</div><div class="nc-role">Recruiter · Amazon · SDSU '20</div><span class="bdg bdg-g">Referred your app</span></div></div>
+          <div class="net-card"><div class="av" style="background:#F3E8FF;color:#581C87;">LT</div><div><div class="nc-name">Lisa T.</div><div class="nc-role">Marketing Mgr · Intuit · SDSU '19</div><span class="bdg bdg-gr">Connected</span></div></div>
+          <div class="net-card"><div class="av" style="background:#FEF3C7;color:#78350F;">RN</div><div><div class="nc-name">Ryan N.</div><div class="nc-role">Associate · EY · SDSU '23</div><span class="bdg bdg-a">Follow up needed</span></div></div>
+        </div>
+      </div>
+      <div class="hint">
+        <span class="hint-txt">Complete the networking etiquette module to unlock Level 5</span>
+        <div class="hint-btns">
+          <button class="hbtn" onclick="goTo(4)">Mock interviews</button>
+          <button class="hbtn primary">Start module →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 4 · Mock Interviews -->
+  <div class="screen" id="s4">
+    <div class="sidebar">
+      <div class="logo"><span>SDSU</span> CareerBridge<small>Student portal</small></div>
+      <div class="nav-sec">Overview</div>
+      <div class="nav-i" onclick="goTo(1)"><span class="ni">▣</span> Dashboard</div>
+      <div class="nav-i" onclick="goTo(2)"><span class="ni">◎</span> Portfolio</div>
+      <div class="nav-sec">Career tools</div>
+      <div class="nav-i"><span class="ni">⊡</span> Resume builder</div>
+      <div class="nav-i" onclick="goTo(5)"><span class="ni">⊙</span> Applications</div>
+      <div class="nav-i" onclick="goTo(3)"><span class="ni">⊞</span> Networking</div>
+      <div class="nav-i active"><span class="ni">◷</span> Mock interviews</div>
+      <div class="nav-sec">Counselors</div>
+      <div class="nav-i"><span class="ni">⊛</span> My team</div>
+      <div class="nav-i"><span class="ni">◈</span> Messages</div>
+      <div class="xp-wrap">
+        <div class="xp-lbl"><span>Level 4</span><span>620/1000 XP</span></div>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+    <div class="main">
+      <div class="topbar">
+        <div><div class="pg-title">Mock interviews</div><div class="pg-sub">Scheduled with your counselor team · prep tips included</div></div>
+        <button class="hbtn primary">+ Schedule session</button>
+      </div>
+      <div class="icard">
+        <div class="ic-date"><div class="ic-month">Apr</div><div class="ic-day">16</div></div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;justify-content:space-between;"><div class="ic-title">Behavioral interview</div><span class="bdg bdg-b">Confirmed</span></div>
+          <div class="ic-sub">with M. Torres · 2:00 PM · Zoom</div>
+          <div class="tip-hd">Prep reminders from your counselor:</div>
+          <div class="tip-item">Prepare 3 STAR-format stories about leadership and conflict</div>
+          <div class="tip-item">Review the Deloitte job description — know the core competencies</div>
+          <div class="tip-item">Practice a 90-second "tell me about yourself" answer</div>
+        </div>
+      </div>
+      <div class="icard">
+        <div class="ic-date"><div class="ic-month">Apr</div><div class="ic-day">23</div></div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center;justify-content:space-between;"><div class="ic-title">Case study round</div><span class="bdg bdg-a">Prep needed</span></div>
+          <div class="ic-sub">with Dr. J. Ramirez · 3:30 PM · Zoom</div>
+          <div class="tip-hd">Assigned prep:</div>
+          <div class="tip-item">Complete 2 practice cases on Case In Point (assigned reading)</div>
+          <div class="tip-item">Review market sizing frameworks before the session</div>
+        </div>
+      </div>
+      <div class="hint">
+        <span class="hint-txt">+50 XP awarded when you complete your Apr 16 mock interview</span>
+        <div class="hint-btns">
+          <button class="hbtn" onclick="goTo(1)">Back to dashboard</button>
+          <button class="hbtn primary" onclick="goTo(5)">Track applications →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 5 · Add Application Modal -->
+  <div class="screen" id="s5">
+    <div class="modal-overlay">
+      <div class="modal">
+        <div class="modal-title">Add new application</div>
+        <div class="modal-sub">Your counselor team will be notified automatically.</div>
+        <div class="form-grp"><label class="form-lbl">Company name</label><input type="text" placeholder="e.g. Deloitte" /></div>
+        <div class="form-grp"><label class="form-lbl">Role title</label><input type="text" placeholder="e.g. Business Analyst Intern" /></div>
+        <div class="form-grp"><label class="form-lbl">Status</label>
+          <select>
+            <option>Applied</option>
+            <option>Phone screen</option>
+            <option>Interview scheduled</option>
+            <option>Offer received</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+        <div class="form-grp"><label class="form-lbl">Date applied</label><input type="text" placeholder="MM / DD / YYYY" /></div>
+        <div class="form-grp"><label class="form-lbl">Notes for your counselor (optional)</label><textarea placeholder="e.g. Used resume v4, alumni referral from David K."></textarea></div>
+        <div class="modal-btns">
+          <button class="mbtn" onclick="goTo(1)">Cancel</button>
+          <button class="mbtn primary" onclick="goTo(1)">Save application</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /frame -->
+
+<!-- ── Dot nav ── -->
+<div class="dots">
+  <button class="dot-nav active" onclick="goTo(0)" title="Onboarding"></button>
+  <button class="dot-nav" onclick="goTo(1)" title="Dashboard"></button>
+  <button class="dot-nav" onclick="goTo(2)" title="Portfolio"></button>
+  <button class="dot-nav" onclick="goTo(3)" title="Networking"></button>
+  <button class="dot-nav" onclick="goTo(4)" title="Mock interviews"></button>
+  <button class="dot-nav" onclick="goTo(5)" title="Add application"></button>
+</div>
+
+<script>
+  let cur = 0;
+  const screens = document.querySelectorAll('.screen');
+  const tabs    = document.querySelectorAll('.stab');
+  const dots    = document.querySelectorAll('.dot-nav');
+
+  function goTo(n) {
+    screens[cur].classList.remove('active');
+    tabs[cur].classList.remove('active');
+    dots[cur].classList.remove('active');
+    cur = n;
+    screens[cur].classList.add('active');
+    tabs[cur].classList.add('active');
+    dots[cur].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Keyboard arrow navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') goTo(Math.min(cur + 1, screens.length - 1));
+    if (e.key === 'ArrowLeft')  goTo(Math.max(cur - 1, 0));
+  });
+</script>
+</body>
+</html>
